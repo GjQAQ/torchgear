@@ -60,6 +60,8 @@ When writing or editing classes, order members by visibility → binding → kin
 
 - Bump `release` / `version` in `docs/conf.py` when releasing.
 - Online docs deploy from `master` only.
+- Prefer Sphinx reST doctest examples (`.. doctest::`) on public APIs; simple functions should usually include a short example.
+- In examples, import the package as `import torchgear as tg` and call `tg.<name>` (prefer `import` over `from ... import`).
 
 ## Git / branches
 
