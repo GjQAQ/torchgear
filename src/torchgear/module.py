@@ -255,10 +255,12 @@ def resolve_submodule(module: nn.Module, target: str) -> tuple[nn.Module, str]:
     (dot-separated submodule attributes, ending with the local name).
     If ``target`` has no dots, the owning submodule is ``module`` itself.
 
-    .. doctest::
+    .. doctest:: resolve_submodule
 
+        >>> import torch.nn as nn
+        >>> import torchgear as tg
         >>> m = nn.Sequential(nn.Linear(2, 3), nn.Linear(3, 1))
-        >>> owner, name = resolve_submodule(m, '1.bias')
+        >>> owner, name = tg.resolve_submodule(m, '1.bias')
         >>> owner is m[1]
         True
         >>> name

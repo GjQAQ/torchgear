@@ -85,14 +85,13 @@ def as1d(x: _Ts, ndim: int = 1, dim: int = -1) -> _Ts:
     """
     Transforms ``x`` into a ``ndim``-D tensor but arranges its all elements into dimension ``dim``.
 
-    .. testsetup::
+    .. doctest:: as1d
 
-        import torch
-        from dnois.torch import as1d
-
-    >>> x = torch.arange(4)
-    >>> as1d(x)
-    tensor([0, 1, 2, 3])
+        >>> import torch
+        >>> import torchgear as tg
+        >>> x = torch.arange(4)
+        >>> tg.as1d(x)
+        tensor([0, 1, 2, 3])
 
     :param Tensor x: A tensor with any shape.
     :param int ndim: Number of dimensions of resulted tensor.
