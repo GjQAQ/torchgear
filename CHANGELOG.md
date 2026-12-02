@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `resolve_submodule` gains `allow_parametrized` (default ``False``) to optionally
+  accept names that refer to parametrized tensors.
+
 ## [0.2.1] - 2026-12-02
 
 ### Added

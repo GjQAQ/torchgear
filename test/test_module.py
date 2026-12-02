@@ -219,3 +219,29 @@ def test_resolve_submodule_target_must_be_nonempty_str():
         resolve_submodule(model, None)  # type: ignore[arg-type]
     with pytest.raises(ValueError, match='non-empty'):
         resolve_submodule(model, '')
+
+
+def test_resolve_submodule_parametrized_rejected_by_default():
+    class Identity(nn.Module):
+        def forward(self, x):
+            return x
+
+    model = nn.Linear(2, 3)
+    nn.utils.parametrize.register_parametrization(model, 'weight', Identity())
+
+    with pytest.raises(AttributeError, match='neither a parameter nor a buffer'):
+        resolve_submodule(model, 'weight')
+
+
+def test_resolve_submodule_parametrized_allowed():
+    class Identity(nn.Module):
+        def forward(self, x):
+            return x
+
+    model = nn.Linear(2, 3)
+    nn.utils.parametrize.register_parametrization(model, 'weight', Identity())
+
+    owner, name = resolve_submodule(model, 'weight', allow_parametrized=True)
+    assert owner is model
+    assert name == 'weight'
+    assert torch.equal(getattr(owner, name), model.weight)
