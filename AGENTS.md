@@ -58,7 +58,7 @@ When writing or editing classes, order members by visibility → binding → kin
 
 ## Documentation
 
-- Bump `release` / `version` in `docs/conf.py` when releasing.
+- Package version is declared only in `pyproject.toml`. `__version__` and Sphinx `release` / `version` read it via `importlib.metadata`; do not hardcode the version elsewhere.
 - Online docs deploy from `master` only.
 - Prefer Sphinx reST doctest examples (`.. doctest::`) on public APIs; simple functions should usually include a short example.
 - In examples, import the package as `import torchgear as tg` and call `tg.<name>` (prefer `import` over `from ... import`).
@@ -66,6 +66,7 @@ When writing or editing classes, order members by visibility → binding → kin
 ## Git / branches
 
 - Follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `chore:`, `docs:`, `release:`, …).
+- Keep [CHANGELOG.md](CHANGELOG.md) in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format: notable user-facing changes under `[Unreleased]`, then move them into a dated version section on release; bump compare links at the bottom.
 - Day-to-day work tends to land on `dev`; releases and GitHub Pages ship from `master`. After a release on `master`, merge `master` back into `dev` so version bumps are not missing on `dev`.
 - Do not commit unless the user asks. Do not force-push `main`/`master`.
 
