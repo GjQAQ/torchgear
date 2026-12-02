@@ -12,6 +12,7 @@ __all__ = [
     'TensorContainerMixIn',
     'TorchgearModule',
     'WrapperModule',
+    'resolve_submodule',
 ]
 
 _Ts = torch.Tensor
@@ -242,3 +243,45 @@ class TorchgearModule(
     Base class for torchgear models.
     """
     pass
+
+
+def resolve_submodule(module: nn.Module, target: str) -> tuple[nn.Module, str]:
+    """
+    Resolve the submodule of ``module`` that directly owns the parameter or
+    buffer named by ``target``.
+
+    ``target`` follows the same fully-qualified naming convention as
+    :meth:`torch.nn.Module.get_parameter` / :meth:`torch.nn.Module.get_buffer`
+    (dot-separated submodule attributes, ending with the local name).
+    If ``target`` has no dots, the owning submodule is ``module`` itself.
+
+    .. doctest::
+
+        >>> m = nn.Sequential(nn.Linear(2, 3), nn.Linear(3, 1))
+        >>> owner, name = resolve_submodule(m, '1.bias')
+        >>> owner is m[1]
+        True
+        >>> name
+        'bias'
+
+    :param torch.nn.Module module: Root module to search in.
+    :param str target: Fully-qualified parameter or buffer name relative to ``module``.
+    :return: The owning submodule and the local attribute name on that submodule.
+    :rtype: tuple[torch.nn.Module, str]
+    :raises TypeError: If ``target`` is not a :py:class:`str`.
+    :raises ValueError: If ``target`` is empty.
+    :raises AttributeError: If ``target`` is invalid or does not refer to a
+        parameter or buffer.
+    """
+    if not isinstance(target, str):
+        raise TypeError(f'target must be a str, got {type(target).__name__}')
+    if not target:
+        raise ValueError('target must be a non-empty string')
+
+    module_path, _, name = target.rpartition('.')
+    owner = module.get_submodule(module_path)
+
+    if name not in owner._parameters and name not in owner._buffers:
+        raise AttributeError(f'`{name}` is neither a parameter nor a buffer')
+
+    return owner, name

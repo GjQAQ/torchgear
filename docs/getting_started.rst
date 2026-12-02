@@ -45,3 +45,14 @@ Module base class with device/dtype helpers and freezing:
    model = MyModel()
    model.freeze()
    y = model.new_zeros(2)  # same device and dtype as parameters
+
+Resolve the submodule that owns a parameter or buffer:
+
+.. code-block:: python
+
+   import torch.nn as nn
+   from torchgear.module import resolve_submodule
+
+   m = nn.Sequential(nn.Linear(2, 3), nn.Linear(3, 1))
+   owner, name = resolve_submodule(m, '1.bias')
+   # owner is m[1], name is 'bias'
