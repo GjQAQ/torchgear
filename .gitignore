@@ -9,5 +9,10 @@ wheels/
 # Virtual environments
 .venv
 
+# IDE-specific
+.idea
+
 # docs
 docs/_build
+
+uv.lock

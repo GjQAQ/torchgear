@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from torchgear.tensor import ShapeError, as1d, broadcastable
+from torchgear.tensor import ShapeError, as1d, broadcastable, dtype_device
 
 
 def test_shape_error_is_runtime_error():
@@ -68,3 +68,49 @@ def test_broadcastable_rejects_mixed_arguments():
     a = torch.randn(3, 1)
     with pytest.raises(TypeError, match='must be all tensors or all shapes'):
         broadcastable(a, (3, 1))
+
+
+def test_dtype_device_from_first_tensor():
+    t = torch.zeros(2, dtype=torch.float64, device='cpu')
+    assert dtype_device(1, None, t, torch.ones(1)) == (torch.float64, torch.device('cpu'))
+
+
+def test_dtype_device_defaults_when_no_tensor():
+    assert dtype_device(1, None, 'x') == (
+        torch.get_default_dtype(),
+        torch.get_default_device(),
+    )
+    assert dtype_device() == (torch.get_default_dtype(), torch.get_default_device())
+
+
+def test_dtype_device_require_tensor():
+    t = torch.ones(1, dtype=torch.float32)
+    assert dtype_device(t, torch.zeros(1), require_tensor=True) == (torch.float32, t.device)
+
+    with pytest.raises(TypeError, match='must be tensors'):
+        dtype_device(t, 1, require_tensor=True)
+
+    assert dtype_device(require_tensor=True) == (
+        torch.get_default_dtype(),
+        torch.get_default_device(),
+    )
+
+
+def test_dtype_device_same_dtype():
+    a = torch.ones(1, dtype=torch.float32)
+    b = torch.zeros(1, dtype=torch.float32)
+    assert dtype_device(a, b, same_dtype=True) == (torch.float32, a.device)
+
+    c = torch.ones(1, dtype=torch.float64)
+    with pytest.raises(RuntimeError, match='Dtype mismatch'):
+        dtype_device(a, c, same_dtype=True)
+
+
+def test_dtype_device_same_device():
+    a = torch.ones(1, device='cpu')
+    b = torch.zeros(1, device='cpu')
+    assert dtype_device(a, b, same_device=True) == (a.dtype, torch.device('cpu'))
+
+    c = torch.ones(1, device='meta')
+    with pytest.raises(RuntimeError, match='Device mismatch'):
+        dtype_device(a, c, same_device=True)

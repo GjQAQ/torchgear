@@ -2,11 +2,14 @@
 
 # -- Project information -----------------------------------------------------
 
+import importlib.metadata
+
 project = 'torchgear'
 copyright = '2026, Jiaqi Guo'
 author = 'Jiaqi Guo'
-release = '0.2.0'
+release = importlib.metadata.version('torchgear')
 version = release
+
 
 # -- General configuration ---------------------------------------------------
 

@@ -10,6 +10,7 @@ from torchgear.module import (
     TensorContainerMixIn,
     TorchgearModule,
     WrapperModule,
+    resolve_submodule,
 )
 
 
@@ -157,3 +158,64 @@ def test_torchgear_module_combines_mixins():
     y = model.new_zeros(2)
     assert y.dtype == torch.float64
     assert y.device == param.device
+
+
+def test_resolve_submodule_parameter_on_root():
+    model = _FreezeModel()
+    owner, name = resolve_submodule(model, 'a')
+    assert owner is model
+    assert name == 'a'
+    assert getattr(owner, name) is model.a
+
+
+def test_resolve_submodule_nested_parameter():
+    model = nn.Sequential(nn.Linear(2, 3), nn.Linear(3, 1))
+    owner, name = resolve_submodule(model, '1.bias')
+    assert owner is model[1]
+    assert name == 'bias'
+    assert getattr(owner, name) is model[1].bias
+
+
+def test_resolve_submodule_buffer():
+    class Model(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.child = nn.Linear(2, 3)
+            self.child.register_buffer('scale', torch.ones(1))
+
+    model = Model()
+    owner, name = resolve_submodule(model, 'child.scale')
+    assert owner is model.child
+    assert name == 'scale'
+    assert getattr(owner, name) is model.child.scale
+
+
+def test_resolve_submodule_missing_attribute():
+    model = _FreezeModel()
+    with pytest.raises(AttributeError):
+        resolve_submodule(model, 'missing')
+
+
+def test_resolve_submodule_not_param_or_buffer():
+    class Model(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.flag = 1
+
+    model = Model()
+    with pytest.raises(AttributeError, match='neither a parameter nor a buffer'):
+        resolve_submodule(model, 'flag')
+
+
+def test_resolve_submodule_invalid_submodule_path():
+    model = nn.Sequential(nn.Linear(2, 3))
+    with pytest.raises(AttributeError):
+        resolve_submodule(model, '9.weight')
+
+
+def test_resolve_submodule_target_must_be_nonempty_str():
+    model = _FreezeModel()
+    with pytest.raises(TypeError, match='target must be a str'):
+        resolve_submodule(model, None)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match='non-empty'):
+        resolve_submodule(model, '')

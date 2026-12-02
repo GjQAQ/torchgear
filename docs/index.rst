@@ -1,9 +1,8 @@
 torchgear
 =========
 
-**torchgear** provides utility extensions for PyTorch: tensor math helpers,
-shape utilities, and :class:`torch.nn.Module` mixins for device/dtype
-consistency and parameter freezing.
+**torchgear** is a collection of small utilities that extend PyTorch for
+everyday tensor and module work.
 
 .. toctree::
    :maxdepth: 2
