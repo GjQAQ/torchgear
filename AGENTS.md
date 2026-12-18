@@ -38,6 +38,7 @@ Before calling a feature done: run the relevant tests; if you changed public API
 Match existing modules.
 
 - Prefer `import` over `from ... import`; `from <pkg> import <module>` is fine. Common exceptions (`from pathlib import Path`, name clashes) are OK. Declare module-level `__all__`. Package `__init__.py` generally should not add `__all__`.
+- Prefer public names for functions, classes, methods, constants, etc.; use a leading underscore only for symbols that are deliberately internal and not intended for external access.
 - String literals: single quotes.
 - Docstrings: Sphinx field lists (`:param:`, `:return:`, `:rtype:`), reST, and `.. math::` / doctest blocks where useful.
 - Prefer small, focused helpers. Do not add dependencies without asking.

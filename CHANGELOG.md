@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Public B-spline helpers under `torchgear.interpolate`: `not_a_knot`, `augknt`,
+  `num_coeffs`, `find_span_batch`, `bspline_derivative`, `de_boor_batch`,
+  `evaluate_all_bspl`, `design_matrix`, `make_interp_spline_1d`, and
+  `NdBSpline.design_matrices`.
+
 ### Changed
 
 - `resolve_submodule` gains `allow_parametrized` (default ``False``) to optionally

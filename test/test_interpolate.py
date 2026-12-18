@@ -1,7 +1,18 @@
 import pytest
 import torch
 
-from torchgear.interpolate import NdBSpline
+from torchgear.interpolate import (
+    NdBSpline,
+    augknt,
+    bspline_derivative,
+    de_boor_batch,
+    design_matrix,
+    evaluate_all_bspl,
+    find_span_batch,
+    make_interp_spline_1d,
+    not_a_knot,
+    num_coeffs,
+)
 
 
 def _poly(x):
@@ -137,3 +148,45 @@ def test_evaluate_grid_rejects_wrong_axis_count():
     z = torch.linspace(0, 1, 3)
     with pytest.raises(ValueError, match='Expected 1 grid axes'):
         spline.evaluate_grid([x, z])
+
+
+def test_knot_constructors():
+    x = torch.tensor([0.0, 1.0, 2.0, 3.0])
+    torch.testing.assert_close(
+        not_a_knot(x, 3), torch.tensor([0.0, 0.0, 0.0, 0.0, 3.0, 3.0, 3.0, 3.0])
+    )
+    torch.testing.assert_close(
+        augknt(x, 2), torch.tensor([0.0, 0.0, 0.0, 1.0, 2.0, 3.0, 3.0, 3.0])
+    )
+
+
+def test_design_matrix_and_de_boor_evaluate_linear():
+    x = torch.tensor([0.0, 1.0, 2.0])
+    t = augknt(x, 1)
+    c = torch.tensor([0.0, 2.0, 1.0])
+    q = torch.tensor([0.5, 1.5])
+    expected = torch.tensor([1.0, 1.5])
+    torch.testing.assert_close(de_boor_batch(q, t, c, 1), expected)
+    torch.testing.assert_close(design_matrix(q, t, 1) @ c, expected)
+
+
+def test_public_helpers_derivative_and_span():
+    x = torch.linspace(0, 3, 10, dtype=torch.float64)
+    y = _poly(x)
+    t, c = make_interp_spline_1d(x, y)
+    assert num_coeffs(t, 3) == c.numel()
+    td, cd, kd = bspline_derivative(t, c, 3)
+    xq = torch.linspace(0.2, 2.8, 20, dtype=torch.float64)
+    torch.testing.assert_close(de_boor_batch(xq, td, cd, kd), _poly_deriv(xq), rtol=0, atol=1e-9)
+    assert find_span_batch(xq, t, 3).shape == xq.shape
+    vals, _ = evaluate_all_bspl(t, 3, float(xq[0]))
+    torch.testing.assert_close(vals.sum(), torch.tensor(1.0, dtype=xq.dtype))
+
+
+def test_design_matrices_method():
+    x = torch.linspace(0, 1, 5)
+    y = torch.linspace(0, 1, 7)
+    xx, yy = torch.meshgrid(x, y, indexing='ij')
+    spline = NdBSpline.from_grid([x, y], torch.sin(xx) * torch.cos(yy))
+    mats = spline.design_matrices([x, y])
+    assert [m.shape for m in mats] == [(5, spline.c.shape[0]), (7, spline.c.shape[1])]
