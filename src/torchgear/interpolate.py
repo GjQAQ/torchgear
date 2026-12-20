@@ -33,6 +33,13 @@ BcType = Union[
 # Knot vectors & boundary-condition parsing
 # ---------------------------------------------------------------------------
 
+def _as_float(value: Tensor) -> Tensor:
+    tensor = torch.as_tensor(value)
+    if tensor.is_floating_point() or tensor.is_complex():
+        return tensor
+    return tensor.to(torch.get_default_dtype())
+
+
 def not_a_knot(x: Tensor, k: int) -> Tensor:
     """Construct a knot vector with not-a-knot boundary conditions.
 
@@ -41,6 +48,8 @@ def not_a_knot(x: Tensor, k: int) -> Tensor:
     :return: Knot vector, shape ``(n + k + 1,)``.
     :rtype: Tensor
     """
+    if k == 0:
+        return torch.cat([x, x[-1:]])
     if k % 2 == 1:
         k2 = (k + 1) // 2
         interior = x
@@ -198,6 +207,7 @@ def find_span_batch(x: Tensor, t: Tensor, k: int) -> Tensor:
     :return: Span indices with the same shape as ``x``.
     :rtype: Tensor
     """
+    t = _as_float(t)
     nt = num_coeffs(t, k)
     x = x.to(dtype=t.dtype)
     span = torch.searchsorted(t, x.contiguous(), right=True) - 1
@@ -237,22 +247,25 @@ def de_boor_batch(x: Tensor, t: Tensor, c: Tensor, k: int) -> Tensor:
     :return: Spline values, shape ``(N,)`` or ``(N, B)``.
     :rtype: Tensor
     """
+    t = _as_float(t)
     x = x.reshape(-1).to(dtype=t.dtype)
-    c = c.to(dtype=t.dtype)
+    c = c.to(dtype=torch.promote_types(c.dtype, t.dtype))
     spans = find_span_batch(x, t, k)
     idx = (spans - k).unsqueeze(-1) + torch.arange(k + 1, device=t.device, dtype=spans.dtype)
-    d = c[idx]
-    if d.ndim == 2:
-        d = d.unsqueeze(-1)
+    # Replace list entries without mutating tensors saved for backward.
+    d = list(c[idx].unbind(dim=1))
     for r in range(1, k + 1):
         for j in range(k, r - 1, -1):
             t_left = t[spans - k + j]
             t_right = t[spans + j - r + 1]
             denom = t_right - t_left
-            alpha = torch.where(denom != 0, (x - t_left) / denom, torch.zeros_like(x))
-            a = alpha.unsqueeze(-1)
-            d[:, j, :] = (1.0 - a) * d[:, j - 1, :] + a * d[:, j, :]
-    return d[:, k, :].squeeze(-1)
+            zero = denom == 0
+            alpha = ((x - t_left) / denom.masked_fill(zero, 1)).masked_fill(zero, 0)
+            if c.ndim == 2:
+                alpha = alpha.unsqueeze(-1)
+            d[j] = (1.0 - alpha) * d[j - 1] + alpha * d[j]
+    return d[k]
+
 
 def evaluate_all_bspl(
     t: Tensor, k: int, x: float, nu: int = 0, left: int | None = None,
@@ -270,6 +283,7 @@ def evaluate_all_bspl(
         they correspond to.
     :rtype: tuple[Tensor, slice]
     """
+    t = _as_float(t)
     span = left if left is not None else find_span_batch(t.new_tensor(x), t, k).item()
     sl = slice(span - k, span + 1)
     xv = t.new_tensor([x])
@@ -296,13 +310,14 @@ def design_matrix(x: Tensor, t: Tensor, k: int, nu: int = 0) -> Tensor:
     :return: Matrix of shape ``(len(x), len(t) - k - 1)``.
     :rtype: Tensor
     """
+    t = _as_float(t)
     nt = num_coeffs(t, k)
     x = x.reshape(-1).to(dtype=t.dtype, device=t.device)
     eye = torch.eye(nt, dtype=t.dtype, device=t.device)
     if nu == 0:
         return de_boor_batch(x, t, eye, k)
     t_d, c_d, k_d = bspline_derivative(t, eye, k, nu)
-    return de_boor_batch(x, t_d, c_d.T.contiguous(), k_d)
+    return de_boor_batch(x, t_d, c_d, k_d)
 
 
 # ---------------------------------------------------------------------------
@@ -353,8 +368,8 @@ def make_interp_spline_1d(
         ``(nt, *trailing)``, where ``nt = t.numel() - k - 1``.
     :rtype: tuple[Tensor, Tensor]
     """
-    x = torch.as_tensor(x, dtype=y.dtype, device=y.device).reshape(-1)
-    y = torch.as_tensor(y)
+    y = _as_float(y)
+    x = torch.as_tensor(x, dtype=y.real.dtype, device=y.device).reshape(-1)
     if y.shape[0] != x.numel():
         raise ValueError(f'x has {x.numel()} points but y has shape {tuple(y.shape)}.')
     _validate_strictly_increasing(x)
@@ -368,7 +383,7 @@ def make_interp_spline_1d(
     if k == 0:
         if t is not None or (bc_type not in (None, 'not-a-knot')):
             raise ValueError('For k=0 only not-a-knot without custom knots is supported.')
-        return torch.cat([x, x[-1:]]), y.clone()
+        return not_a_knot(x, 0), y.clone()
 
     if k == 1 and t is None and bc_type in (None, 'not-a-knot'):
         return torch.cat([x[:1], x, x[-1:]]), y.clone()
@@ -389,7 +404,7 @@ def make_interp_spline_1d(
     rows_r, rhs_r = _bc_constraint_rows(t, k, float(x[-1]), nt, deriv_r, y_flat[0])
     mat = torch.cat(rows_l + [design_matrix(x, t, k)] + rows_r)
     rhs = torch.cat(rhs_l + [y_flat] + rhs_r)
-    coef = torch.linalg.solve(mat, rhs)
+    coef = torch.linalg.solve(mat.to(rhs.dtype), rhs)
     return t, coef.reshape((nt,) + trailing)
 
 
@@ -404,10 +419,9 @@ def _contract_bases(c: Tensor, bases: list[Tensor], grid: bool = True) -> Tensor
             if grid:
                 out = torch.movedim(out, 0, d)
         else:
-            b_shape = [1] * out.ndim
-            b_shape[0] = B.shape[0]
-            b_shape[d] = B.shape[1]
-            out = (out * B.reshape(b_shape)).sum(dim=d)
+            # Axis 0 indexes queries. Each contraction removes the next axis.
+            weights = B.reshape(*B.shape, *([1] * (out.ndim - 2)))
+            out = (out * weights).sum(dim=1)
     return out
 
 
@@ -444,7 +458,8 @@ def _separable_axes(xi: Tensor) -> list[Tensor] | None:
     """If ``xi`` is a rectilinear grid, return the 1D axis coordinates."""
     ndim = xi.shape[-1]
     grid_shape = xi.shape[:-1]
-    if len(grid_shape) == 0:
+    # Equal coordinates in a mesh may still have independent gradients.
+    if xi.requires_grad or len(grid_shape) != ndim or xi.numel() == 0:
         return None
     axes: list[Tensor] = []
     for d in range(ndim):
@@ -506,9 +521,9 @@ class NdBSpline:
         k: int | Sequence[int],
         extrapolate: bool = True,
     ):
-        self._t = [torch.as_tensor(ti) for ti in t]
+        self.c = _as_float(c)  #: B-spline coefficients; see class docstring.
+        self._t = [_as_float(ti).to(device=self.c.device) for ti in t]
         self._k = _normalize_k(k, len(self._t))
-        self.c = torch.as_tensor(c)  #: B-spline coefficients; see class docstring.
         self.extrapolate = bool(extrapolate)  #: Whether to extrapolate outside the knot span.
         for d, (td, kd) in enumerate(zip(self._t, self._k)):
             n = num_coeffs(td, kd)
@@ -578,8 +593,8 @@ class NdBSpline:
         :return: Interpolating spline.
         :rtype: NdBSpline
         """
-        vals = torch.as_tensor(values)
-        pts = [torch.as_tensor(p, dtype=vals.dtype, device=vals.device).reshape(-1) for p in points]
+        vals = _as_float(values)
+        pts = [torch.as_tensor(p, dtype=vals.real.dtype, device=vals.device).reshape(-1) for p in points]
         ndim = len(pts)
         if vals.ndim < ndim:
             raise ValueError(

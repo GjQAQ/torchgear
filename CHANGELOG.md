@@ -19,6 +19,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `resolve_submodule` gains `allow_parametrized` (default ``False``) to optionally
   accept names that refer to parametrized tensors.
 
+### Fixed
+
+- Correct scattered B-spline evaluation in three or more dimensions and
+  preserve independent query gradients on rectilinear meshes.
+- Restore backward propagation through de Boor evaluation and keep one
+  design matrix column per original coefficient when taking derivatives.
+- Preserve fractional queries with integer spline data and imaginary parts
+  with complex samples. Use the final sample twice in degree-zero knot vectors.
+- Make the `WrapperModule` example executable and include it in doctests.
+
 ## [0.2.1] - 2026-12-02
 
 ### Added

@@ -22,12 +22,13 @@ class WrapperModule(nn.Module):
     """
     A class to wrap a function as a :py:class:`torch.nn.Module`.
 
-    .. doctest::
-        :skipif: True
+    .. doctest:: wrapper_module
 
-        >>> s = WrapperModule(torch.sum, dim=(-2, -1))
-        >>> x = torch.rand(4)
-        >>> s(x)  # equivalent to torch.sum(x, dim=(-2, -1))
+        >>> import torch
+        >>> import torchgear as tg
+        >>> s = tg.WrapperModule(torch.sum, dim=(-2, -1))
+        >>> s(torch.ones(2, 3))
+        tensor(6.)
 
     :param Callable func: The function to be wrapped.
     :param args: Positional arguments to be passed to ``func`` when this module is called.
