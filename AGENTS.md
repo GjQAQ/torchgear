@@ -66,6 +66,7 @@ When writing or editing classes, order members by visibility → binding → kin
 
 ## Git / branches
 
+- Run notebooks before committing them and include their saved outputs, including plots, in the commit.
 - Follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `chore:`, `docs:`, `release:`, …).
 - Keep [CHANGELOG.md](CHANGELOG.md) in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format: notable user-facing changes under `[Unreleased]`, then move them into a dated version section on release; bump compare links at the bottom.
 - Day-to-day work tends to land on `dev`; releases and GitHub Pages ship from `master`. After a release on `master`, merge `master` back into `dev` so version bumps are not missing on `dev`.

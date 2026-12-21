@@ -37,6 +37,10 @@ Documentation = "https://gjqaq.github.io/torchgear/"
 build = [
     "build",
 ]
+demo = [
+    "matplotlib",
+    "notebook",
+]
 doc = [
     "furo>=2025.12.19",
     "sphinx>=9.1.0",
@@ -44,6 +48,9 @@ doc = [
 test = [
     "pytest>=9.0.2",
 ]
+
+[tool.uv]
+default-groups = "all"
 
 [tool.setuptools.packages.find]
 where = ["src"]
