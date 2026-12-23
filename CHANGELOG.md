@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2a1] - 2026-12-23
+
 ### Added
 
 - Public B-spline helpers under `torchgear.interpolate`: `not_a_knot`, `augknt`,
@@ -48,7 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release: tensor math helpers (`abs2`, `expi`, `ssqrt`, …), shape utilities (`as1d`, `broadcastable`), and `nn.Module` mixins (`TorchgearModule`, device/dtype helpers, parameter freezing).
 
-[Unreleased]: https://github.com/GjQAQ/torchgear/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/GjQAQ/torchgear/compare/v0.2.2a1...HEAD
+[0.2.2a1]: https://github.com/GjQAQ/torchgear/compare/v0.2.1...v0.2.2a1
 [0.2.1]: https://github.com/GjQAQ/torchgear/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/GjQAQ/torchgear/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/GjQAQ/torchgear/releases/tag/v0.1.0
