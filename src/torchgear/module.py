@@ -22,12 +22,13 @@ class WrapperModule(nn.Module):
     """
     A class to wrap a function as a :py:class:`torch.nn.Module`.
 
-    .. doctest::
-        :skipif: True
+    .. doctest:: wrapper_module
 
-        >>> s = WrapperModule(torch.sum, dim=(-2, -1))
-        >>> x = torch.rand(4)
-        >>> s(x)  # equivalent to torch.sum(x, dim=(-2, -1))
+        >>> import torch
+        >>> import torchgear as tg
+        >>> s = tg.WrapperModule(torch.sum, dim=(-2, -1))
+        >>> s(torch.ones(2, 3))
+        tensor(6.)
 
     :param Callable func: The function to be wrapped.
     :param args: Positional arguments to be passed to ``func`` when this module is called.
@@ -245,7 +246,11 @@ class TorchgearModule(
     pass
 
 
-def resolve_submodule(module: nn.Module, target: str) -> tuple[nn.Module, str]:
+def resolve_submodule(
+    module: nn.Module,
+    target: str,
+    allow_parametrized: bool = False,
+) -> tuple[nn.Module, str]:
     """
     Resolve the submodule of ``module`` that directly owns the parameter or
     buffer named by ``target``.
@@ -254,6 +259,11 @@ def resolve_submodule(module: nn.Module, target: str) -> tuple[nn.Module, str]:
     :meth:`torch.nn.Module.get_parameter` / :meth:`torch.nn.Module.get_buffer`
     (dot-separated submodule attributes, ending with the local name).
     If ``target`` has no dots, the owning submodule is ``module`` itself.
+
+    By default, only names registered in the owner's ``_parameters`` or
+    ``_buffers`` are accepted. A tensor registered via
+    :func:`torch.nn.utils.parametrize.register_parametrization` is no longer
+    stored there; pass ``allow_parametrized=True`` to treat such a name as valid.
 
     .. doctest:: resolve_submodule
 
@@ -268,6 +278,9 @@ def resolve_submodule(module: nn.Module, target: str) -> tuple[nn.Module, str]:
 
     :param torch.nn.Module module: Root module to search in.
     :param str target: Fully-qualified parameter or buffer name relative to ``module``.
+    :param bool allow_parametrized: If ``True``, also accept names that refer to
+        a parametrized tensor on the owner (see
+        :func:`torch.nn.utils.parametrize.is_parametrized`). Default: ``False``.
     :return: The owning submodule and the local attribute name on that submodule.
     :rtype: tuple[torch.nn.Module, str]
     :raises TypeError: If ``target`` is not a :py:class:`str`.
@@ -283,7 +296,10 @@ def resolve_submodule(module: nn.Module, target: str) -> tuple[nn.Module, str]:
     module_path, _, name = target.rpartition('.')
     owner = module.get_submodule(module_path)
 
-    if name not in owner._parameters and name not in owner._buffers:
+    ok = name in owner._parameters or name in owner._buffers
+    if allow_parametrized and not ok:
+        ok = nn.utils.parametrize.is_parametrized(owner, name)
+    if not ok:
         raise AttributeError(f'`{name}` is neither a parameter nor a buffer')
 
     return owner, name

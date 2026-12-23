@@ -38,6 +38,7 @@ Before calling a feature done: run the relevant tests; if you changed public API
 Match existing modules.
 
 - Prefer `import` over `from ... import`; `from <pkg> import <module>` is fine. Common exceptions (`from pathlib import Path`, name clashes) are OK. Declare module-level `__all__`. Package `__init__.py` generally should not add `__all__`.
+- Prefer public names for functions, classes, methods, constants, etc.; use a leading underscore only for symbols that are deliberately internal and not intended for external access.
 - String literals: single quotes.
 - Docstrings: Sphinx field lists (`:param:`, `:return:`, `:rtype:`), reST, and `.. math::` / doctest blocks where useful.
 - Prefer small, focused helpers. Do not add dependencies without asking.
@@ -65,6 +66,7 @@ When writing or editing classes, order members by visibility → binding → kin
 
 ## Git / branches
 
+- Run notebooks before committing them and include their saved outputs, including plots, in the commit.
 - Follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `chore:`, `docs:`, `release:`, …).
 - Keep [CHANGELOG.md](CHANGELOG.md) in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format: notable user-facing changes under `[Unreleased]`, then move them into a dated version section on release; bump compare links at the bottom.
 - Day-to-day work tends to land on `dev`; releases and GitHub Pages ship from `master`. After a release on `master`, merge `master` back into `dev` so version bumps are not missing on `dev`.
